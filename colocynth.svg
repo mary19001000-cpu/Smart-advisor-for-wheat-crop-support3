@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#6d4c41"/>
+  <path d="M120 220 Q320 180 520 230" stroke="#7cb342" stroke-width="7" fill="none"/>
+  <circle cx="240" cy="175" r="55" fill="#fdd835" stroke="#558b2f" stroke-width="4"/>
+  <path d="M210 130 Q225 175 210 220 M240 120 L240 230 M270 130 Q255 175 270 220" stroke="#689f38" stroke-width="6" fill="none"/>
+  <circle cx="405" cy="185" r="48" fill="#8bc34a" stroke="#33691e" stroke-width="4"/>
+  <path d="M380 145 Q395 185 380 225 M405 137 L405 233 M430 145 Q415 185 430 225" stroke="#33691e" stroke-width="5" fill="none"/>
+  <rect x="20" y="295" width="600" height="45" rx="10" fill="rgba(0,0,0,0.55)"/>
+  <text x="320" y="324" fill="#fff" font-size="21" font-family="sans-serif" font-weight="bold" text-anchor="middle">الحنظل البري (Citrullus colocynthis) — ثمار تشبه البطيخ الصغير</text>
+</svg>

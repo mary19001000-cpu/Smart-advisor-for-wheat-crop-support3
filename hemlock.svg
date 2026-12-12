@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#263238"/>
+  <path d="M320 340 L320 110" stroke="#a5d6a7" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="318" cy="280" r="5" fill="#6a1b9a"/><circle cx="323" cy="245" r="6" fill="#4a148c"/>
+  <circle cx="317" cy="205" r="5" fill="#6a1b9a"/><circle cx="322" cy="165" r="4" fill="#4a148c"/>
+  <path d="M320 110 L230 70 M320 110 L275 60 M320 110 L320 55 M320 110 L365 60 M320 110 L410 70" stroke="#c8e6c9" stroke-width="4"/>
+  <g fill="#ffffff"><circle cx="230" cy="70" r="14"/><circle cx="275" cy="60" r="14"/><circle cx="320" cy="55" r="15"/><circle cx="365" cy="60" r="14"/><circle cx="410" cy="70" r="14"/></g>
+  <path d="M320 220 L210 180 L240 215 L195 225 L250 245 Z" fill="#66bb6a"/>
+  <path d="M320 220 L430 180 L400 215 L445 225 L390 245 Z" fill="#66bb6a"/>
+  <rect x="20" y="295" width="600" height="45" rx="10" fill="rgba(0,0,0,0.55)"/>
+  <text x="320" y="324" fill="#fff" font-size="21" font-family="sans-serif" font-weight="bold" text-anchor="middle">الشوكران الأبقع (Conium maculatum) — ساق ببقع أرجوانية</text>
+</svg>

@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1b5e20">
+  <title>درع الغابة | راصد السموم النباتية</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1b5e20;
+      --primary-light: #2e7d32;
+      --danger: #c62828;
+      --warning: #ef6c00;
+      --bg: #f4f7f4;
+      --card: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; }
+    body { background: var(--bg); color: #222; padding-bottom: 75px; }
+
+    header {
+      background: linear-gradient(135deg, #1b5e20, #2e7d32);
+      color: #fff; padding: 15px; text-align: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2); position: sticky; top: 0; z-index: 1000;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 800; }
+    header p { font-size: 0.8rem; color: #c8e6c9; margin-top: 3px; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; width: 100%; background: #fff;
+      display: flex; border-top: 1px solid #ddd; z-index: 1000;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+    }
+    .nav-btn {
+      flex: 1; padding: 10px 5px; border: none; background: none;
+      font-size: 0.85rem; font-weight: 700; color: #666; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .nav-btn.active { color: var(--primary); border-top: 3px solid var(--primary); background: #f1f8e9; }
+
+    .tab-content { display: none; padding: 15px; max-width: 800px; margin: auto; }
+    .tab-content.active { display: block; }
+
+    #map { height: 340px; width: 100%; border-radius: 12px; border: 2px solid #c8e6c9; margin-bottom: 15px; z-index: 1; }
+    .loc-btn {
+      width: 100%; padding: 12px; background: var(--primary); color: #fff;
+      border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; margin-bottom: 12px; display: flex; justify-content: center; align-items: center; gap: 8px;
+    }
+    .loc-btn:active { transform: scale(0.98); }
+
+    .plant-card {
+      background: var(--card); border-radius: 14px; overflow: hidden;
+      margin-bottom: 15px; box-shadow: 0 3px 10px rgba(0,0,0,0.09);
+      border-right: 5px solid var(--danger);
+    }
+    .plant-img-wrap {
+      width: 100%; height: 205px; background: #1b5e20; position: relative; overflow: hidden;
+    }
+    .plant-img-wrap img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .card-body { padding: 15px; }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .plant-title { font-size: 1.05rem; font-weight: 800; color: #1b5e20; }
+    .sci-name { font-size: 0.78rem; color: #555; display: block; margin-top: 2px; }
+
+    .tox-badge {
+      padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 800; color: #fff; white-space: nowrap;
+    }
+    .tox-fatal { background: #b71c1c; }
+    .tox-high { background: #e65100; }
+
+    .info-row { margin-top: 8px; font-size: 0.88rem; line-height: 1.5; }
+    .symptoms-box {
+      background: #ffebee; color: #b71c1c; padding: 8px 10px;
+      border-radius: 8px; margin-top: 8px; font-size: 0.85rem; line-height: 1.45;
+    }
+    .first-aid-box {
+      background: #fff8e1; color: #e65100; padding: 8px 10px;
+      border-radius: 8px; margin-top: 6px; font-size: 0.82rem; border: 1px solid #ffe082;
+    }
+
+    .upload-box {
+      display: block; background: #fff; border: 2px dashed #2e7d32; border-radius: 15px;
+      padding: 25px 15px; text-align: center; cursor: pointer; margin-bottom: 15px;
+    }
+    .upload-box input { display: none; }
+    #previewImg { max-width: 100%; max-height: 240px; border-radius: 10px; margin: 12px auto 0; display: none; }
+    
+    .api-vault {
+      background: #e8f5e9; padding: 12px; border-radius: 10px; margin-bottom: 15px;
+      font-size: 0.85rem; border: 1px solid #a5d6a7;
+    }
+    .api-vault-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .api-vault input {
+      flex: 1; min-width: 140px; padding: 8px 10px; border: 1px solid #81c784;
+      border-radius: 8px; font-size: 0.85rem; background: #fff;
+    }
+    .vault-btn {
+      padding: 8px 14px; background: #1b5e20; color: #fff; border: none;
+      border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.82rem;
+    }
+    .vault-btn.secondary { background: #555; }
+    .vault-btn.danger { background: #c62828; }
+    .vault-status { font-size: 0.78rem; color: #1b5e20; margin-top: 6px; font-weight: 700; }
+
+    .search-input {
+      width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 10px;
+      margin-bottom: 15px; font-size: 0.95rem;
+    }
+    
+    .loader {
+      border: 4px solid #e8f5e9; border-top: 4px solid #1b5e20;
+      border-radius: 50%; width: 32px; height: 32px; animation: spin 1s linear infinite; margin: 10px auto;
+    }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🛡️ درع الغابة | راصد السموم النباتية</h1>
+    <p>نظام الرصد الجغرافي والذكي للأعشاب والنباتات السامة في سوريا</p>
+  </header>
+
+  <section id="tab-map" class="tab-content active">
+    <button class="loc-btn" onclick="detectUserLocation()">📍 حدد موقعي الجغرافي واعرض النباتات السامة القريبة</button>
+    <div id="locationStatus" style="font-size: 0.85rem; color: #1b5e20; margin-bottom: 10px; font-weight: bold;">💡 اضغط على أي نقطة في الخريطة أو استخدم زر تحديد الموقع.</div>
+    <div id="map"></div>
+    <h3 style="margin-bottom: 10px; color: #1b5e20; font-size: 1rem;" id="regionTitle">النباتات السامة المسجلة في هذه المنطقة:</h3>
+    <div id="regionPlantsList"></div>
+  </section>
+
+  <section id="tab-scan" class="tab-content">
+    <div class="api-vault">
+      <div style="font-weight: 800; color: #1b5e20;">🔐 خزنة مفتاح Gemini API المحمية برقم سري (PIN)</div>
+      <div style="font-size: 0.76rem; color: #444; margin-top: 2px;">يُشفَّر المفتاح محلياً برقمك السري ويُحفظ مقيداً بنطاق هذا التطبيق فقط.</div>
+      
+      <div id="vaultSetupView" style="display:none;">
+        <div class="api-vault-row">
+          <input type="password" id="newApiKeyInput" placeholder="ألصق مفتاح Gemini API هنا...">
+          <input type="password" id="newPinInput" maxlength="8" placeholder="اختر رقماً سرياً (PIN)">
+          <button class="vault-btn" onclick="saveEncryptedKey()">🔒 تشفير وحفظ</button>
+        </div>
+      </div>
+
+      <div id="vaultLockedView" style="display:none;">
+        <div class="api-vault-row">
+          <input type="password" id="unlockPinInput" maxlength="8" placeholder="أدخل الرقم السري (PIN) لتفعيل المفتاح...">
+          <button class="vault-btn" onclick="unlockApiKey()">🔓 فتح القفل</button>
+          <button class="vault-btn danger" onclick="resetVault()">حذف</button>
+        </div>
+      </div>
+
+      <div id="vaultUnlockedView" style="display:none;">
+        <div class="api-vault-row" style="align-items:center;">
+          <span style="color:#1b5e20; font-weight:700;">✅ المفتاح مُفعَّل ومُقفَل بنطاق التطبيق</span>
+          <button class="vault-btn secondary" onclick="lockApiKey()">🔒 قفل الآن</button>
+          <button class="vault-btn danger" onclick="resetVault()">تغيير المفتاح</button>
+        </div>
+      </div>
+
+      <div id="vaultMsg" class="vault-status"></div>
+    </div>
+
+    <label class="upload-box" for="plantImageInput">
+      <div style="font-size: 2.5rem;">📸</div>
+      <div style="font-weight: 800; color: #1b5e20; margin-top: 5px;">اضغط لالتقاط صورة النبات أو اختيارها من المعرض</div>
+      <div style="font-size: 0.8rem; color: #666; margin-top: 3px;">يفضّل تصوير الأوراق والزهور أو الثمار بوضوح</div>
+      <input type="file" id="plantImageInput" accept="image/*" capture="environment" onchange="analyzeImage(event)">
+      <img id="previewImg" alt="معاينة النبات">
+    </label>
+
+    <div id="scanResult"></div>
+  </section>
+
+  <section id="tab-db" class="tab-content">
+    <input type="text" class="search-input" id="searchBox" placeholder="🔍 ابحث باسم النبات أو المنطقة (مثل: الدفلى، الشوكران، مصياف، البادية)..." onkeyup="filterPlants()">
+    <div id="allPlantsList"></div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('map', this)">🗺️ الخريطة الجغرافية</button>
+    <button class="nav-btn" onclick="switchTab('scan', this)">📷 فحص صورة</button>
+    <button class="nav-btn" onclick="switchTab('db', this)">📚 موسوعة النباتات</button>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const syrianToxicPlants = [
+      {
+        id: 1,
+        name: "الدفلى",
+        sciName: "Nerium oleander",
+        image: "./images/oleander.svg",
+        region: "الساحل، الجبال الساحلية، مصياف، مجاري الأنهار والوديان",
+        lat: 35.06, lng: 36.11,
+        toxicity: "قاتلة جداً (5/5)",
+        toxClass: "tox-fatal",
+        summary: "شجيرة دائمة الخضرة ذات أزهار وردية أو بيضاء، تنمو بكثرة قرب الينابيع ومجاري الأنهار في الساحل ومصياف والغاب، وتُزرع للزينة.",
+        symptoms: "غثيان وقيء شديد، آلام بطنية، اضطراب خطير في ضربات القلب، دوار، وقد تؤدي للوفاة حتى بكميات قليلة أو عند استنشاق دخان حرقها."
+      },
+      {
+        id: 2,
+        name: "الشوكران الأبقع",
+        sciName: "Conium maculatum",
+        image: "./images/hemlock.svg",
+        region: "المنطقة الوسطى، الساحل، حوض العاصي، الأراضي الرطبة",
+        lat: 35.13, lng: 36.75,
+        toxicity: "قاتلة جداً (5/5)",
+        toxClass: "tox-fatal",
+        summary: "عشبة تشبه البقدونس أو الجزر البري، تتميز ببقع أرجوانية على الساق ورائحة كريهة تشبه الفئران عند فرك أوراقها.",
+        symptoms: "شلل تصاعدي يبدأ من الأطراف السفلية، صعوبة في البلع والكلام، اتساع حدقة العين، وفشل تنفسي حاد قد يسبب الوفاة خلال ساعات."
+      },
+      {
+        id: 3,
+        name: "الداتورة / جوز ماثل",
+        sciName: "Datura stramonium",
+        image: "./images/datura.svg",
+        region: "جميع المحافظات السورية، الحقول المهملة، جوانب الطرق",
+        lat: 33.51, lng: 36.29,
+        toxicity: "شديدة السمية (4.5/5)",
+        toxClass: "tox-fatal",
+        summary: "عشبة برية ذات أزهار بوقية بيضاء أو بنفسجية وثمار شائكة تشبه الجوز، تحتوي على قلويدات الأتروبين والسكوبولامين.",
+        symptoms: "هلوسة شديدة وهذيان، جفاف حاد في الفم والجلد، احمرار الوجه، تسارع نبضات القلب، احتباس البول، وتشنجات عصبية."
+      },
+      {
+        id: 4,
+        name: "الخروع",
+        sciName: "Ricinus communis",
+        image: "./images/ricinus.svg",
+        region: "الساحل، دمشق، حلب، المناطق الدافئة والوديان",
+        lat: 35.53, lng: 35.79,
+        toxicity: "قاتلة جداً (5/5)",
+        toxClass: "tox-fatal",
+        summary: "شجيرة ذات أوراق كبيرة مفصصة وبذور مبرقشة تشبه حبوب الفاصولياء، تحتوي البذور على سم (الريسين) الفتاك.",
+        symptoms: "حرقان في الفم والحلق، قيء وإسهال دموي حاد، جفاف شديد، فشل كلوي وكبدي، ومضغ بضع بذور كافٍ لقتل إنسان بالغ."
+      },
+      {
+        id: 5,
+        name: "ست الحسن / البيلادونا",
+        sciName: "Atropa belladonna",
+        image: "./images/belladonna.svg",
+        region: "الجبال الساحلية، الغابات الرطبة والظليلة",
+        lat: 35.40, lng: 36.05,
+        toxicity: "قاتلة جداً (5/5)",
+        toxClass: "tox-fatal",
+        summary: "نبات معمر ذو ثمار عنبية سوداء لامعة تشبه الكرز البري، مما يجعله خطيراً جداً على الأطفال والمتنزهين.",
+        symptoms: "توسع شديد في حدقة العين، تشوش الرؤية، ارتفاع الحرارة، هلوسة، تشنجات، وتوقف التنفس والقلب."
+      },
+      {
+        id: 6,
+        name: "البنج الأسود",
+        sciName: "Hyoscyamus niger",
+        image: "./images/henbane.svg",
+        region: "البادية السورية، السهول الداخلية، حلب وحمص",
+        lat: 34.56, lng: 38.27,
+        toxicity: "شديدة السمية (4/5)",
+        toxClass: "tox-high",
+        summary: "عشبة مغطاة بشعيرات لزجة ذات رائحة كريهة وأزهار صفراء شاحبة مع عروق بنفسجية، تنتشر في الأراضي البور والبادية.",
+        symptoms: "اضطرابات عصبية وهذيان، جفاف الأغشية المخاطية، تسارع النبض، دوخة شديدة، وغيبوبة في الحالات المتقدمة."
+      },
+      {
+        id: 7,
+        name: "الحنظل البري",
+        sciName: "Citrullus colocynthis",
+        image: "./images/colocynth.svg",
+        region: "البادية السورية، الجزيرة، المناطق الجافة والرملية",
+        lat: 35.33, lng: 40.14,
+        toxicity: "عالية السمية (4/5)",
+        toxClass: "tox-high",
+        summary: "نبات زاحف يشبه البطيخ الصغير ذو طعم شديد المرارة، يُستخدم خطأً في الطب الشعبي بجرعات غير مدروسة.",
+        symptoms: "التهاب حاد في المعدة والأمعاء، إسهال مائي أو دموي عنيف، مغص حاد، وتلف في الكلى عند تناول جرعات زائدة."
+      },
+      {
+        id: 8,
+        name: "بخور مريم / السيكلامين البري",
+        sciName: "Cyclamen persicum",
+        image: "./images/cyclamen.svg",
+        region: "الجبال الساحلية، مصياف، الغابات الصنوبرية والسنديان",
+        lat: 35.08, lng: 36.15,
+        toxicity: "متوسطة إلى عالية (3.5/5)",
+        toxClass: "tox-high",
+        summary: "نبات شتوي جميل الأزهار، لكن درناته الجوفية تحتوي على مادة (السيكلامين) السامة عند بلعها.",
+        symptoms: "تهيج شديد في الجهاز الهضمي، قيء مستمر، إسهال، دوار، وتشنجات إذا تم تناول الدرنات نيئة."
+      }
+    ];
+
+    const STORAGE_KEY = "fs_toxic_encrypted_api_v1";
+    const APP_SALT_PREFIX = "ForestShield_Syria_Toxins_";
+    let sessionApiKey = "";
+
+    function getAppOriginSignature() {
+      return APP_SALT_PREFIX + (window.location.origin || "local_forest_shield");
+    }
+
+    async function deriveCryptoKey(pin, saltBytes) {
+      const enc = new TextEncoder();
+      const combinedSecret = enc.encode(pin + "::" + getAppOriginSignature());
+      const baseKey = await crypto.subtle.importKey("raw", combinedSecret, "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: saltBytes, iterations: 100000, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function saveEncryptedKey() {
+      const apiKey = document.getElementById("newApiKeyInput").value.trim();
+      const pin = document.getElementById("newPinInput").value.trim();
+      const msg = document.getElementById("vaultMsg");
+
+      if (!apiKey || pin.length < 4) {
+        msg.style.color = "#c62828";
+        msg.innerText = "⚠️ أدخل مفتاح API ورقماً سرياً لا يقل عن 4 خانات.";
+        return;
+      }
+
+      try {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const cryptoKey = await deriveCryptoKey(pin, salt);
+        const cipherBuf = await crypto.subtle.encrypt(
+          { name: "AES-GCM", iv },
+          cryptoKey,
+          new TextEncoder().encode(apiKey)
+        );
+
+        const payload = {
+          salt: Array.from(salt),
+          iv: Array.from(iv),
+          cipher: Array.from(new Uint8Array(cipherBuf)),
+          origin: window.location.origin
+        };
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        sessionApiKey = apiKey;
+        document.getElementById("newApiKeyInput").value = "";
+        document.getElementById("newPinInput").value = "";
+        msg.style.color = "#1b5e20";
+        msg.innerText = "✅ تم تشفير المفتاح وحفظه برقمك السري بنجاح.";
+        refreshVaultUI();
+      } catch (e) {
+        msg.style.color = "#c62828";
+        msg.innerText = "❌ تعذر التشفير في هذا المتصفح (يفضّل تشغيل التطبيق عبر HTTPS).";
+      }
+    }
+
+    async function unlockApiKey() {
+      const pin = document.getElementById("unlockPinInput").value.trim();
+      const msg = document.getElementById("vaultMsg");
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw || !pin) return;
+
+      try {
+        const payload = JSON.parse(raw);
+        if (payload.origin && payload.origin !== window.location.origin) {
+          msg.style.color = "#c62828";
+          msg.innerText = "⛔ هذا المفتاح مقيد بنطاق تطبيق آخر ولا يمكن استخدامه هنا.";
+          return;
+        }
+        const salt = new Uint8Array(payload.salt);
+        const iv = new Uint8Array(payload.iv);
+        const cipher = new Uint8Array(payload.cipher);
+        const cryptoKey = await deriveCryptoKey(pin, salt);
+        const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, cipher);
+        sessionApiKey = new TextDecoder().decode(plainBuf);
+        document.getElementById("unlockPinInput").value = "";
+        msg.style.color = "#1b5e20";
+        msg.innerText = "🔓 تم فتح القفل وتفعيل المفتاح لهذه الجلسة.";
+        refreshVaultUI();
+      } catch (e) {
+        msg.style.color = "#c62828";
+        msg.innerText = "❌ الرقم السري غير صحيح أو تم تغيير نطاق التطبيق.";
+      }
+    }
+
+    function lockApiKey() {
+      sessionApiKey = "";
+      document.getElementById("vaultMsg").innerText = "🔒 تم قفل المفتاح. أعد إدخال الرقم السري عند الحاجة.";
+      refreshVaultUI();
+    }
+
+    function resetVault() {
+      localStorage.removeItem(STORAGE_KEY);
+      sessionApiKey = "";
+      document.getElementById("vaultMsg").innerText = "🗑️ تم مسح المفتاح المحفوظ.";
+      refreshVaultUI();
+    }
+
+    function refreshVaultUI() {
+      const hasSaved = !!localStorage.getItem(STORAGE_KEY);
+      document.getElementById("vaultSetupView").style.display = !hasSaved ? "block" : "none";
+      document.getElementById("vaultLockedView").style.display = (hasSaved && !sessionApiKey) ? "block" : "none";
+      document.getElementById("vaultUnlockedView").style.display = (hasSaved && sessionApiKey) ? "block" : "none";
+    }
+
+    const map = L.map('map').setView([35.0, 38.0], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap | درع الغابة'
+    }).addTo(map);
+
+    let userMarker = null;
+    let plantMarkers = [];
+
+    function initMapMarkers() {
+      plantMarkers.forEach(m => map.removeLayer(m));
+      plantMarkers = [];
+
+      syrianToxicPlants.forEach(plant => {
+        const marker = L.circleMarker([plant.lat, plant.lng], {
+          radius: 9,
+          fillColor: "#c62828",
+          color: "#fff",
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.85
+        }).addTo(map);
+
+        marker.bindPopup(`
+          <div style="text-align:right; font-family:Tajawal,sans-serif; width:190px;">
+            <img src="${plant.image}" alt="${plant.name}" style="width:100%; height:100px; object-fit:cover; border-radius:6px; margin-bottom:5px;">
+            <strong style="color:#b71c1c; font-size:14px;">⚠️ ${plant.name}</strong><br>
+            <span style="font-size:12px; color:#444;">السمية: ${plant.toxicity}</span><br>
+            <span style="font-size:11px; color:#666;">${plant.region}</span>
+          </div>
+        `);
+        plantMarkers.push(marker);
+      });
+    }
+
+    function getDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function updateNearbyPlants(lat, lng, labelText) {
+      if (userMarker) map.removeLayer(userMarker);
+      userMarker = L.marker([lat, lng]).addTo(map).bindPopup(labelText).openPopup();
+      map.setView([lat, lng], 9);
+
+      const sorted = syrianToxicPlants.map(p => ({
+        ...p,
+        distance: Math.round(getDistance(lat, lng, p.lat, p.lng))
+      })).sort((a, b) => a.distance - b.distance);
+
+      document.getElementById('regionTitle').innerText = `النباتات السامة الأقرب لموقعك (${labelText}):`;
+      renderPlants(sorted, 'regionPlantsList', true);
+    }
+
+    function detectUserLocation() {
+      const status = document.getElementById('locationStatus');
+      status.innerText = "⏳ جاري تحديد موقعك الجغرافي بدقة...";
+
+      if (!navigator.geolocation) {
+        status.innerText = "❌ المتصفح لا يدعم تحديد الموقع الجغرافي.";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          status.innerText = `✅ تم تحديد موقعك (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`;
+          updateNearbyPlants(latitude, longitude, "موقعك الحالي");
+        },
+        () => {
+          status.innerText = "⚠️ تعذر الوصول للـ GPS. تم عرض بيانات مصياف / ريف حماة كنموذج (أو انقر على الخريطة).";
+          updateNearbyPlants(35.06, 36.11, "مصياف - ريف حماة");
+        }
+      );
+    }
+
+    map.on('click', function(e) {
+      const { lat, lng } = e.latlng;
+      document.getElementById('locationStatus').innerText = `📍 نقطة مختارة: (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
+      updateNearbyPlants(lat, lng, "النقطة المختارة على الخريطة");
+    });
+
+    function renderPlants(list, containerId, showDistance = false) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = list.map(plant => `
+        <div class="plant-card">
+          <div class="plant-img-wrap">
+            <img src="${plant.image}" alt="${plant.name}">
+          </div>
+          <div class="card-body">
+            <div class="card-header">
+              <div>
+                <div class="plant-title">🌿 ${plant.name} ${showDistance && plant.distance !== undefined ? `(يبعد ~${plant.distance} كم)` : ''}</div>
+                <span class="sci-name"><i>${plant.sciName}</i> | 📍 ${plant.region}</span>
+              </div>
+              <span class="tox-badge ${plant.toxClass}">${plant.toxicity}</span>
+            </div>
+            <div class="info-row"><strong>الوصف:</strong> ${plant.summary}</div>
+            <div class="symptoms-box"><strong>⚠️ أعراض التسمم:</strong> ${plant.symptoms}</div>
+            <div class="first-aid-box">🚑 <strong>إسعاف أولي:</strong> لا تُجبر المصاب على التقيؤ، احتفظ بعينة من النبات، وتوجه فوراً لأقرب مشفى.</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      btn.classList.add('active');
+      if (tabName === 'map') setTimeout(() => map.invalidateSize(), 200);
+    }
+
+    function filterPlants() {
+      const q = document.getElementById('searchBox').value.trim().toLowerCase();
+      const filtered = syrianToxicPlants.filter(p =>
+        p.name.toLowerCase().includes(q) ||
+        p.sciName.toLowerCase().includes(q) ||
+        p.region.toLowerCase().includes(q) ||
+        p.summary.toLowerCase().includes(q)
+      );
+      renderPlants(filtered, 'allPlantsList');
+    }
+
+    async function analyzeImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const preview = document.getElementById('previewImg');
+      const resultDiv = document.getElementById('scanResult');
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = 'block';
+
+      resultDiv.innerHTML = `<div class="plant-card" style="padding:15px; text-align:center;"><div class="loader"></div><p>جاري فحص الصورة وتحليل السمية النباتية...</p></div>`;
+
+      if (!sessionApiKey) {
+        setTimeout(() => {
+          const sample = syrianToxicPlants[0];
+          resultDiv.innerHTML = `
+            <div class="plant-card">
+              <div class="card-body">
+                <div class="card-header">
+                  <div class="plant-title">🔍 وضع المعاينة (الخزنة مقفلة أو بدون مفتاح)</div>
+                  <span class="tox-badge tox-high">معاينة</span>
+                </div>
+                <div class="info-row">افتح قفل خزنة المفتاح بالرقم السري في الأعلى لتفعيل الفحص الحقيقي بالذكاء الاصطناعي. مثال لنتيجة الفحص:</div>
+                <div class="info-row"><strong>النبات المطابق: ${sample.name} (${sample.sciName})</strong></div>
+                <div class="symptoms-box">${sample.symptoms}</div>
+              </div>
+            </div>
+          `;
+        }, 1000);
+        return;
+      }
+
+      try {
+        const base64Data = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result.split(',')[1]);
+          reader.readAsDataURL(file);
+        });
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${sessionApiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: "أنت خبير نباتات وسموم في سوريا ضمن مشروع درع الغابة. حلل صورة هذا النبات وحدد بالعربية: 1- اسم النبات الشائع والعلمي. 2- هل هو سام أم آمن ودرجة سميته من 5؟ 3- أعراض التسمم والإسعاف الأولي المختصر. اجعل الإجابة منظمة وموجزة." },
+                { inline_data: { mime_type: file.type, data: base64Data } }
+              ]
+            }]
+          })
+        });
+
+        const data = await response.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "لم يتمكن النظام من قراءة النتيجة، تأكد من صحة مفتاح API أو قيود النطاق في Google AI Studio.";
+        resultDiv.innerHTML = `
+          <div class="plant-card">
+            <div class="card-body">
+              <div class="plant-title" style="margin-bottom:8px;">🤖 تقرير الذكاء الاصطناعي:</div>
+              <div style="white-space:pre-line; font-size:0.9rem; line-height:1.6;">${reply}</div>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        resultDiv.innerHTML = `<div class="symptoms-box">❌ حدث خطأ أثناء الاتصال بالخادم. تحقق من اتصال الإنترنت وصلاحية المفتاح.</div>`;
+      }
+    }
+
+    refreshVaultUI();
+    initMapMarkers();
+    renderPlants(syrianToxicPlants, 'regionPlantsList');
+    renderPlants(syrianToxicPlants, 'allPlantsList');
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

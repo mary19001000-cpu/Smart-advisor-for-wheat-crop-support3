@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#4e342e"/>
+  <path d="M320 340 L320 160" stroke="#aed581" stroke-width="10"/>
+  <circle cx="320" cy="150" r="65" fill="#fff59d" stroke="#7b1fa2" stroke-width="5"/>
+  <circle cx="320" cy="150" r="24" fill="#4a148c"/>
+  <path d="M320 150 L320 85 M320 150 L375 115 M320 150 L375 185 M320 150 L265 185 M320 150 L265 115" stroke="#6a1b9a" stroke-width="3"/>
+  <rect x="20" y="295" width="600" height="45" rx="10" fill="rgba(0,0,0,0.55)"/>
+  <text x="320" y="324" fill="#fff" font-size="21" font-family="sans-serif" font-weight="bold" text-anchor="middle">البنج الأسود (Hyoscyamus niger) — أزهار صفراء بعروق بنفسجية</text>
+</svg>
